@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Library Quest: สรุปสังคมศึกษา</title>
+<meta name="claude:search" content="เกมพิกเซลอาร์ต 2 มิติโทนมืดแบบห้องสมุดเก่า สรุปเนื้อหาสังคมศึกษา เดินสำรวจห้องสมุด คุยกับบรรณารักษ์ มินิเกมหนียมฑูต ค้นหาสมุดรหัส ปลดล็อกคลังข้อสอบ มีจอยสติ๊กบนมือถือ">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0e0a1c;--pn:#241a3d;--ink:#fff1d6;--gold:#ffc54a;--ln:#5a3f8a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Mali',system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:8px}
+#bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.b{font-family:inherit;cursor:pointer;border:2px solid var(--ln);background:var(--pn);color:var(--ink);padding:6px 10px;border-radius:8px;font-weight:600;font-size:14px}
+.b:hover{border-color:var(--gold)}
+#stat{margin-left:auto;font-weight:700;font-size:14px;color:var(--gold)}
+#stage{position:relative;border:4px solid var(--ln);border-radius:10px;overflow:hidden;background:#000}
+#cv{display:block;width:100%;height:auto;image-rendering:pixelated;aspect-ratio:320/192}
+#hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:var(--gold);padding:3px 10px;border-radius:8px;font-size:13px;display:none;pointer-events:none}
+#dlg{position:absolute;left:2%;right:2%;bottom:3%;max-height:94%;overflow:auto;background:#150f2bf2;border:3px solid var(--gold);border-radius:10px;padding:10px;display:none;z-index:5}
+#dlg h3{margin:0 0 6px;color:var(--gold);font-size:16px;display:flex;align-items:center;gap:8px}
+#dlg h3 img{width:32px;height:32px;image-rendering:pixelated}
+#dlg p{margin:0 0 8px;line-height:1.5;font-size:14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opt{font-family:inherit;font-size:13px;text-align:left;padding:7px 9px;border-radius:8px;border:2px solid #6b57b0;background:#2d2254;color:var(--ink);cursor:pointer}
+.opt:hover{background:#43347d}.opt.go{grid-column:1/-1;text-align:center;background:#9a6a10;border-color:var(--gold)}
+#dlg input{font:inherit;font-size:20px;text-transform:uppercase;width:100px;text-align:center;letter-spacing:6px;background:#0008;color:var(--gold);border:2px solid var(--gold);border-radius:8px;margin-bottom:8px}
+.ctl{display:none}
+#joy{position:absolute;left:12px;bottom:12px;width:110px;height:110px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff40;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#ffc54ad0}
+.ab{position:absolute;right:12px;width:62px;height:62px;border-radius:50%;border:2px solid #ffffff55;background:#ffc54a55;color:#fff;font:700 14px 'Mali',sans-serif;touch-action:none}
+@media (pointer:coarse){.ctl{display:block}.dl .ctl{display:none}}
+.help{font-size:12px;opacity:.7;margin:6px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div id="bar">
+  <button class="b" onclick="go('lib',10,9)">📚 ห้องสมุด</button>
+  <button class="b" onclick="go('lib',15,7)">🧙 บรรณารักษ์</button>
+  <button class="b" onclick="toEx()">🗃️ คลังข้อสอบ</button>
+  <button class="b" id="crb" onclick="tCr()">🧎 ย่อ: ปิด</button>
+  <span id="stat"></span>
+ </div>
+ <div id="stage">
+  <canvas id="cv" width="640" height="384"></canvas>
+  <div id="hint"></div><div id="dlg"></div>
+  <div id="joy" class="ctl"><div id="knob"></div></div>
+  <button class="ab ctl" id="bE" style="bottom:80px">คุย</button>
+  <button class="ab ctl" id="bC" style="bottom:10px">ย่อ</button>
+ </div>
+ <p class="help">เดิน: WASD/ลูกศร · คุย/อ่าน: E หรือ Space · ย่อ: C · ตอบ: คลิกหรือกด 1–4 · บนมือถือใช้จอยสติ๊กซ้าย (แนะนำเล่นแนวนอน)</p>
+</div>
+<script>
+// ===== 1. DATA =====
+const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+const Rc=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,h)};
+const Rf=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,w,h)};
+const rnd=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+const TP=[
+{n:'รัฐสภา-เลือกตั้ง-ครม.',k:'#e0b04a',s:'• สส. 500 คน = แบ่งเขต 400 + บัญชีรายชื่อ 100 (ไม่ใช่ 1,009) · ประชากรเฉลี่ยประมาณ 1.6 แสนคนต่อ สส. 1 คน (ประชากรทั้งประเทศ ÷ 400)<br>• ผู้มีสิทธิเลือกตั้ง: สัญชาติไทย อายุไม่ต่ำกว่า 18 ปีบริบูรณ์ในวันเลือกตั้ง ชื่ออยู่ในทะเบียนบ้านเขตเลือกตั้งไม่น้อยกว่า 90 วัน<br>• รัฐสภา (สองสภา) ใช้อำนาจนิติบัญญัติ ออกกฎหมาย ควบคุมการบริหาร<br>• ประธานสภาผู้แทนฯ = ประธานรัฐสภา: นายวันมูหะมัดนอร์ มะทา · ประธานวุฒิสภา = รองประธานรัฐสภา: นายมงคล สุระสัจจะ<br>• ครม.: นายกฯ 1 + รัฐมนตรีไม่เกิน 35 (รวมไม่เกิน 36) ใช้อำนาจบริหาร<br>• อำนาจอธิปไตย 3 ฝ่าย: นิติบัญญัติ บริหาร ตุลาการ · ผู้ทรงอำนาจสูงสุดคือ ปวงชนชาวไทย'},
+{n:'พระมหากษัตริย์-รธน.-ศาล',k:'#4aa3e0',s:'• ประมุขของรัฐ 2 ประเภท: พระมหากษัตริย์ / ประธานาธิบดี · ทรงใช้อำนาจผ่านรัฐสภา ครม. ศาล<br>• ม.6 ทรงดำรงอยู่ในฐานะอันเป็นที่เคารพสักการะ ละเมิด กล่าวหา ฟ้องร้องมิได้ = King can do no wrong (เป็นกลาง เหนือความขัดแย้งการเมือง)<br>• ม.7 พุทธมามกะ = ทรงนับถือพระพุทธศาสนา · อัครศาสนูปถัมภก = ทรงอุปถัมภ์ทุกศาสนา<br>• ที่ปรึกษา: องคมนตรี (ประธาน 1 + ไม่เกิน 18 คน)<br>• ผู้ลงนามรับสนองพระบรมราชโองการ (เช่น นายกฯ) รับผิดชอบแทนพระองค์<br>• ประทับ ณ พระที่นั่งอัมพรสถาน พระราชวังดุสิต<br>• ศาลรัฐธรรมนูญ ตุลาการ 9 คน · ศาล 4 ศาล: ยุติธรรม ปกครอง รัฐธรรมนูญ ทหาร<br>• รัฐธรรมนูญไทย 20 ฉบับ (ปัจจุบัน พ.ศ. 2560)'},
+{n:'รูปแบบรัฐ-ระบอบ-เรียนฟรี',k:'#5be08a',s:'• รัฐเดี่ยว: รัฐบาลกลางสูงสุดแห่งเดียว เช่น ไทย ญี่ปุ่น อังกฤษ ฝรั่งเศส เกาหลีใต้ สิงคโปร์ (ระวังข้อสอบเอาไทยไปปนกับรัฐรวม)<br>• รัฐรวม/สหพันธรัฐ: 2 ระดับ รัฐบาลกลาง + มลรัฐ เช่น สหรัฐฯ มาเลเซีย อินเดีย ออสเตรเลีย เยอรมนี สวิตเซอร์แลนด์ แคนาดา<br>• ประชาธิปไตย: ดี=สิทธิเสรีภาพ มีส่วนร่วม ตรวจสอบได้ / เสีย=ตัดสินใจล่าช้า สิ้นเปลืองงบเลือกตั้ง<br>• เผด็จการ: ดี=ตัดสินใจเด็ดขาดรวดเร็ว / เสีย=ขาดเสรีภาพ ตรวจสอบทุจริตยาก เสี่ยงใช้อำนาจมิชอบ<br>• เรียนฟรีตามกฎหมาย 12 ปี (ป.1–ม.6) · นโยบายขยายเป็น 15 ปี (อนุบาล 1–ม.6)'},
+{n:'การเมืองไทย-การบริหาร',k:'#e05a6a',s:'• จตุสดมภ์: เวียง=ความสงบในเมือง (มหาดไทย) · วัง=ราชสำนัก ตัดสินคดี · คลัง=รายรับจ่าย ภาษี การค้าต่างประเทศ · นา=เกษตร เสบียง ที่ดินทำกิน<br>• 24 มิ.ย. 2475 คณะราษฎรเปลี่ยนแปลงการปกครอง จากสมบูรณาญาสิทธิราชย์เป็นประชาธิปไตย<br>• 14 ต.ค. 2516 วันมหาวิปโยค เสียชีวิต 77 บาดเจ็บกว่า 857<br>• กฟผ. (EGAT) ผลิตและส่งไฟฟ้าทั่วประเทศ · กฟน. (MEA) ดูแล กทม. นนทบุรี สมุทรปราการ · กฟภ. (PEA) ดูแล 74 จังหวัดที่เหลือ'},
+{n:'องค์การระหว่างประเทศ',k:'#b36bff',s:'• UN: 24 ต.ค. 2488 แทนสันนิบาตชาติ · สำนักงานใหญ่นิวยอร์ก · 193 ประเทศ · ไทยเข้า 16 ธ.ค. 2489 ลำดับที่ 55 · ส่งทหารรักษาสันติภาพติมอร์-เลสเต · เลขาธิการ อันโตนิอู กูแตร์เรส<br>• SEATO 1955–1977 สกัดคอมมิวนิสต์ 8 ประเทศ (สหรัฐฯ อังกฤษ ฝรั่งเศส ออสเตรเลีย นิวซีแลนด์ ปากีสถาน ฟิลิปปินส์ ไทย)<br>• ก่อนอาเซียน: ASA 1961 (ไทย ฟิลิปปินส์ มาลายา) · Maphilindo 1963 (Malaya Philippines Indonesia)<br>• อาเซียน: หารือที่แหลมแท่น บางแสน · 8 ส.ค. 2510 ปฏิญญากรุงเทพฯ ณ วังสราญรมย์ · ผู้แทนไทย ถนัด คอมันตร์ · AFTA เสนอโดยอานันท์ ปันยารชุน ที่สิงคโปร์ 2535<br>• APEC 21 เขตเศรษฐกิจ (19 ประเทศ + ฮ่องกง ไต้หวัน) · WTO 1 ม.ค. 2538 แทน GATT เจนีวา 164 ประเทศ<br>• ตรา: ASEAN รวงข้าวเหลือง 10 ต้นบนพื้นแดง · UN แผนที่โลกขาวล้อมช่อมะกอก · APEC ลูกโลกเขียว-น้ำเงิน · WTO เส้นโค้ง 6 เส้น · EFTA ธง 4 ประเทศ (ไอซ์แลนด์ ลิกเตนสไตน์ นอร์เวย์ สวิตเซอร์แลนด์)'}];
+// รวม 60 ข้อ (12+12+10+8+18) · ตัวเลือกแรกคือคำตอบที่ถูก (สลับตำแหน่งตอนแสดง) · ครึ่งแรกของแต่ละหมวดคือระดับปกติ ครึ่งหลังคือยาก
+const Q=[[
+'สส. มีทั้งหมดกี่คน|500 คน|400 คน|100 คน|250 คน',
+'การแบ่งประเภท สส. คือ|แบ่งเขต 400 + บัญชีรายชื่อ 100|แบ่งเขต 100 + บัญชีรายชื่อ 400|แบ่งเขต 250 + บัญชีรายชื่อ 250|แบ่งเขต 500 + บัญชีรายชื่อ 1,009',
+'ประชากรเฉลี่ยต่อ สส. 1 คน (หารด้วย 400) ประมาณ|1.6 แสนคน|1.6 หมื่นคน|1.6 ล้านคน|6 แสนคน',
+'ผู้มีสิทธิเลือกตั้งต้องมีสัญชาติไทยและอายุไม่ต่ำกว่า|18 ปีบริบูรณ์ในวันเลือกตั้ง|20 ปีบริบูรณ์|21 ปีบริบูรณ์|25 ปีบริบูรณ์',
+'ต้องมีชื่ออยู่ในทะเบียนบ้านในเขตเลือกตั้งไม่น้อยกว่า|90 วัน|30 วัน|180 วัน|1 ปี',
+'รัฐสภา (สองสภารวมกัน) ใช้อำนาจใด|นิติบัญญัติ|บริหาร|ตุลาการ|ปกครอง',
+'ประธานสภาผู้แทนราษฎรคนปัจจุบัน (ตามสมุด) คือ|นายวันมูหะมัดนอร์ มะทา|นายมงคล สุระสัจจะ|นายอานันท์ ปันยารชุน|นายถนัด คอมันตร์',
+'ประธานวุฒิสภาคนปัจจุบัน (ตามสมุด) คือ|นายมงคล สุระสัจจะ|นายวันมูหะมัดนอร์ มะทา|นายอันโตนิอู กูแตร์เรส|นายถนัด คอมันตร์',
+'ครม. ประกอบด้วยนายกฯ 1 คน และรัฐมนตรีอื่นไม่เกิน|35 คน|18 คน|36 คน|50 คน',
+'คณะรัฐมนตรีใช้อำนาจใด|บริหาร|นิติบัญญัติ|ตุลาการ|ถ่วงดุล',
+'อำนาจอธิปไตย 3 ฝ่ายคือ|นิติบัญญัติ บริหาร ตุลาการ|นิติบัญญัติ บริหาร องคมนตรี|บริหาร ตุลาการ ทหาร|รัฐสภา ศาล ทหาร',
+'ผู้ทรงอำนาจอธิปไตยสูงสุดตามระบอบประชาธิปไตยคือ|ปวงชนชาวไทย|พระมหากษัตริย์|นายกรัฐมนตรี|รัฐสภา'],[
+'ประมุขของรัฐทั่วโลกแบ่งเป็น 2 ประเภท คือ|พระมหากษัตริย์ และประธานาธิบดี|นายกรัฐมนตรี และประธานาธิบดี|พระมหากษัตริย์ และนายกรัฐมนตรี|ประธานศาล และประธานสภา',
+'พระมหากษัตริย์ทรงใช้อำนาจอธิปไตยผ่านฝ่ายใด|รัฐสภา คณะรัฐมนตรี และศาล|องคมนตรี รัฐสภา และศาล|ทหาร ตำรวจ และศาล|รัฐสภา ทหาร และคณะรัฐมนตรี',
+'รธน. มาตรา 6 บัญญัติเรื่องใด|พระมหากษัตริย์ทรงดำรงอยู่ในฐานะอันเป็นที่เคารพสักการะ ละเมิดมิได้|พระมหากษัตริย์ทรงเป็นพุทธมามกะ|สิทธิเลือกตั้งของประชาชน|อำนาจศาลรัฐธรรมนูญ',
+'หลักกฎหมายสากลที่ตรงกับมาตรา 6 คือ|King can do no wrong|Rule of law|Freedom of speech|Separation of powers',
+'พุทธมามกะ (มาตรา 7) หมายถึง|พระมหากษัตริย์ทรงนับถือพระพุทธศาสนา|ทรงคุ้มครองทุกศาสนา|ทรงเป็นที่ปรึกษา|ทรงลงนามรับสนองพระบรมราชโองการ',
+'อัครศาสนูปถัมภก หมายถึง|ทรงทำนุบำรุงและคุ้มครองทุกศาสนา|ทรงนับถือพระพุทธศาสนา|ทรงเป็นประมุขสงฆ์|ทรงแต่งตั้งองคมนตรี',
+'ที่ปรึกษาของพระมหากษัตริย์ (ประธาน 1 + ไม่เกิน 18 คน) คือ|คณะองคมนตรี|คณะรัฐมนตรี|วุฒิสภา|ศาลรัฐธรรมนูญ',
+'ผู้ลงนามรับสนองพระบรมราชโองการ (เช่น นายกฯ) ทำหน้าที่|รับผิดชอบแทนพระองค์|ลงพระปรมาภิไธยแทน|ตัดสินคดีแทน|เป็นที่ปรึกษา',
+'ปัจจุบันพระมหากษัตริย์ประทับ ณ|พระที่นั่งอัมพรสถาน พระราชวังดุสิต|พระบรมมหาราชวัง|พระราชวังบางปะอิน|พระราชวังไกลกังวล',
+'ศาลรัฐธรรมนูญมีตุลาการกี่คน|9 คน|5 คน|7 คน|15 คน',
+'ศาลไทย 4 ศาล คือ|ยุติธรรม ปกครอง รัฐธรรมนูญ ทหาร|ยุติธรรม ปกครอง แรงงาน ทหาร|ยุติธรรม รัฐธรรมนูญ ภาษี ทหาร|ปกครอง ทหาร แรงงาน ภาษี',
+'รัฐธรรมนูญไทยตั้งแต่ พ.ศ. 2475 มีทั้งหมดกี่ฉบับ|20 ฉบับ|10 ฉบับ|15 ฉบับ|25 ฉบับ'],[
+'รัฐเดี่ยว คือรัฐที่|รัฐบาลกลางมีอำนาจสูงสุดเพียงแห่งเดียว|แบ่งการปกครองเป็น 2 ระดับ|ประกอบด้วยมลรัฐหลายแห่ง|ไม่มีรัฐบาลกลาง',
+'ประเทศไทยเป็นรัฐแบบใด (ข้อสอบมักหลอก)|รัฐเดี่ยว|รัฐรวม|สหพันธรัฐ|สมาพันธรัฐ',
+'รัฐรวม/สหพันธรัฐ แบ่งการปกครองเป็น 2 ระดับ คือ|รัฐบาลกลาง และรัฐบาลท้องถิ่น (มลรัฐ)|จังหวัด และอำเภอ|สภาบน และสภาล่าง|กษัตริย์ และประธานาธิบดี',
+'กลุ่มใดเป็นรัฐรวมทั้งหมด|สหรัฐฯ มาเลเซีย อินเดีย|สหรัฐฯ ญี่ปุ่น อินเดีย|มาเลเซีย ฝรั่งเศส แคนาดา|เยอรมนี สิงคโปร์ ออสเตรเลีย',
+'ข้อดีของระบอบประชาธิปไตยคือ|ประชาชนมีสิทธิเสรีภาพ มีส่วนร่วม ตรวจสอบถ่วงดุลได้|ตัดสินใจรวดเร็วเด็ดขาด|ประหยัดงบเลือกตั้ง|ตรวจสอบการทุจริตยาก',
+'ข้อเสียของระบอบประชาธิปไตยคือ|ตัดสินใจล่าช้า สิ้นเปลืองงบเลือกตั้ง|ขาดสิทธิเสรีภาพ|ตัดสินใจเด็ดขาดเกินไป|ตรวจสอบการทุจริตยาก',
+'ข้อดีของระบอบเผด็จการคือ|ตัดสินใจแก้ปัญหาเร่งด่วนรวดเร็ว เด็ดขาด|ประชาชนมีส่วนร่วมมาก|ตรวจสอบถ่วงดุลอำนาจได้|ประชาชนมีสิทธิเสรีภาพ',
+'ข้อเสียของระบอบเผด็จการคือ|ขาดสิทธิเสรีภาพ ตรวจสอบทุจริตยาก เสี่ยงใช้อำนาจมิชอบ|ตัดสินใจล่าช้า|สิ้นเปลืองงบเลือกตั้ง|ประชาชนมีส่วนร่วมมากเกินไป',
+'กฎหมายกำหนดให้เรียนฟรีขั้นพื้นฐานอย่างน้อย|12 ปี (ป.1–ม.6)|9 ปี|15 ปี|6 ปี',
+'นโยบายเรียนฟรี 15 ปี ครอบคลุมตั้งแต่|อนุบาล 1 ถึง ม.6|ป.1 ถึง ม.6|ม.1 ถึง ม.6|อนุบาล 1 ถึง ป.6'],[
+'เวียง (จตุสดมภ์) ดูแลเรื่อง|ความสงบเรียบร้อยในเมือง (มหาดไทย)|กิจการราชสำนักและตัดสินคดี|รายรับ-รายจ่ายและภาษี|การเกษตรและที่ดินทำกิน',
+'วัง (จตุสดมภ์) ดูแลเรื่อง|กิจการราชสำนักและตัดสินคดีความ|ความสงบเรียบร้อยในเมือง|ภาษีและการค้าต่างประเทศ|เสบียงอาหารและที่ดิน',
+'คลัง (จตุสดมภ์) ดูแลเรื่อง|รายรับ-รายจ่าย ภาษี การค้าต่างประเทศ|ความสงบเรียบร้อยในเมือง|กิจการราชสำนัก|การเกษตรและเสบียง',
+'นา (จตุสดมภ์) ดูแลเรื่อง|การเกษตร เสบียงอาหาร ที่ดินทำกิน|ความสงบเรียบร้อยในเมือง|กิจการราชสำนัก|ภาษีและการค้า',
+'24 มิถุนายน พ.ศ. 2475 คือวัน|เปลี่ยนแปลงการปกครองโดยคณะราษฎร|มหาวิปโยค|ก่อตั้งอาเซียน|ก่อตั้ง UN',
+'14 ตุลาคม พ.ศ. 2516 (วันมหาวิปโยค) มีผู้เสียชีวิตและบาดเจ็บ|เสียชีวิต 77 บาดเจ็บกว่า 857 คน|เสียชีวิต 857 บาดเจ็บ 77 คน|เสียชีวิต 14 บาดเจ็บ 516 คน|เสียชีวิต 116 บาดเจ็บ 500 คน',
+'กฟผ. (EGAT) มีหน้าที่|ผลิตและส่งกระแสไฟฟ้าทั่วประเทศ|จำหน่ายไฟฟ้าใน กทม.|จำหน่ายไฟฟ้าต่างจังหวัด|ผลิตน้ำประปา',
+'กฟน. ดูแล กทม. นนทบุรี สมุทรปราการ ส่วน กฟภ. ดูแล|74 จังหวัดที่เหลือ|50 จังหวัดที่เหลือ|เฉพาะภาคใต้|ทุกจังหวัดทั่วประเทศ'],[
+'UN ก่อตั้งเมื่อ|24 ตุลาคม 2488 แทนสันนิบาตชาติ|8 สิงหาคม 2510 แทน ASA|1 มกราคม 2538 แทน GATT|24 มิถุนายน 2475 แทน SEATO',
+'สำนักงานใหญ่ UN ตั้งอยู่ที่|นครนิวยอร์ก สหรัฐอเมริกา|นครเจนีวา สวิตเซอร์แลนด์|กรุงเทพฯ|กรุงปารีส',
+'UN มีสมาชิกกี่ประเทศ|193 ประเทศ|164 ประเทศ|21 ประเทศ|8 ประเทศ',
+'ไทยเข้าเป็นสมาชิก UN เมื่อ|16 ธ.ค. 2489 ลำดับที่ 55|24 ต.ค. 2488 ลำดับที่ 1|8 ส.ค. 2510 ลำดับที่ 100|1 ม.ค. 2538 ลำดับที่ 193',
+'บทบาทสำคัญของไทยใน UN คือ|ส่งทหารรักษาสันติภาพในติมอร์-เลสเต|เป็นที่ตั้งสำนักงานใหญ่|ร่างกฎบัตรองค์การ|ก่อตั้งสันนิบาตชาติ',
+'เลขาธิการ UN (ตามสมุด) คือ|นายอันโตนิอู กูแตร์เรส|นายถนัด คอมันตร์|นายอานันท์ ปันยารชุน|นายมงคล สุระสัจจะ',
+'SEATO เกี่ยวกับข้อใด|ค.ศ. 1955–1977 สกัดคอมมิวนิสต์ 8 ประเทศ|ค.ศ. 1961 สมาชิก 3 ประเทศ|ค.ศ. 1967 สมาชิก 5 ประเทศ|ค.ศ. 1995 สมาชิก 164 ประเทศ',
+'กลุ่มความร่วมมือก่อนอาเซียนคือ|ASA และ Maphilindo|SEATO และ APEC|GATT และ WTO|EFTA และ UN',
+'แนวคิดอาเซียนเริ่มจากการหารือที่|บ้านพักแหลมแท่น บางแสน|วังสราญรมย์|นครนิวยอร์ก|ประเทศสิงคโปร์',
+'อาเซียนก่อตั้งเมื่อ|8 สิงหาคม 2510 ปฏิญญากรุงเทพฯ ณ วังสราญรมย์|24 ตุลาคม 2488 ณ นิวยอร์ก|1 มกราคม 2538 ณ เจนีวา|8 สิงหาคม 2510 ณ บางแสน',
+'ผู้แทนไทยลงนามก่อตั้งอาเซียนคือ|พ.อ. (พิเศษ) ถนัด คอมันตร์|นายอานันท์ ปันยารชุน|นายวันมูหะมัดนอร์ มะทา|นายอันโตนิอู กูแตร์เรส',
+'AFTA เสนอโดยใคร ที่ไหน เมื่อใด|อานันท์ ปันยารชุน ที่สิงคโปร์ พ.ศ. 2535|ถนัด คอมันตร์ ที่กรุงเทพฯ พ.ศ. 2510|กูแตร์เรส ที่นิวยอร์ก พ.ศ. 2488|อานันท์ ปันยารชุน ที่กรุงเทพฯ พ.ศ. 2538',
+'APEC มี 21 เขตเศรษฐกิจ แบ่งเป็น|19 ประเทศ + ฮ่องกงและไต้หวัน|21 ประเทศ|10 ประเทศ + 11 เขต|164 ประเทศ',
+'WTO ก่อตั้งเมื่อ|1 มกราคม 2538 แทน GATT|24 ตุลาคม 2488 แทนสันนิบาตชาติ|8 สิงหาคม 2510 แทน ASA|ค.ศ. 1977 แทน SEATO',
+'สำนักงานใหญ่และสมาชิก WTO คือ|เจนีวา สวิตเซอร์แลนด์ 164 ประเทศ|นิวยอร์ก 193 ประเทศ|กรุงเทพฯ 21 เขต|ปารีส 8 ประเทศ',
+'ตราสัญลักษณ์ ASEAN และ UN คือ|ASEAN รวงข้าวเหลือง 10 ต้นบนพื้นแดง · UN แผนที่โลกขาวล้อมช่อมะกอก|ASEAN แผนที่โลกขาวล้อมช่อมะกอก · UN รวงข้าวเหลือง 10 ต้น|ASEAN ลูกโลกเขียว-น้ำเงิน · UN เส้นโค้ง 6 เส้น|ASEAN ธง 4 ประเทศ · UN รวงข้าว 5 ต้น',
+'ตราสัญลักษณ์ APEC และ WTO คือ|APEC ลูกโลกเขียว-น้ำเงิน · WTO เส้นโค้งซ้อนกัน 6 เส้น|APEC เส้นโค้ง 6 เส้น · WTO ลูกโลกเขียว-น้ำเงิน|APEC รวงข้าว 10 ต้น · WTO ช่อมะกอก|APEC ธง 4 ประเทศ · WTO แผนที่โลก',
+'ตราสัญลักษณ์ EFTA คือ|กลุ่มธงชาติ 4 ประเทศ (ไอซ์แลนด์ ลิกเตนสไตน์ นอร์เวย์ สวิตเซอร์แลนด์)|รวงข้าวสีเหลือง 10 ต้น|ลูกโลกสีเขียว-น้ำเงิน|เส้นโค้งซ้อนกัน 6 เส้น']];
+// ไอคอนพิกเซล 8x8
+const PAL={w:'#e8d9b0',y:'#f2e6c0',r:'#b5473a',b:'#6b4423',g:'#3fa055',B:'#3b86cf',Y:'#ffd54a',k:'#222',o:'#e67e22'};
+const ICO=[['.wwwww..','wyyyyyw.','wyrrryw.','wyyyyyw.','wyrrryw.','wyyyyyw.','.wwwwwww','..bbbbb.'],['..BBBB..','.BggBBB.','BggBBgBB','BBBBggBB','BBgBBBBB','BBggBBBB','.BBBBBB.','..BBBB..'],['..YYYY..','.YooooY.','YoYYYYoY','YoYooYoY','YoYooYoY','YoYYYYoY','.YooooY.','..YYYY..'],['...kk...','kkkkkkkk','..k..k..','.k....k.','YYY..YYY','YYY..YYY','...kk...','..kkkk..'],['...YY...','..YYYY..','.rrrrrr.','rrrrrrrr','.w.w.w.w','.w.w.w.w','wwwwwwww','wwwwwwww']];
+const ICV0=ICO.map(s=>{const o=document.createElement('canvas');o.width=o.height=8;const x=o.getContext('2d');s.forEach((row,y)=>[...row].forEach((ch,i)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i,y,1,1)}}));return o});
+const ICV=[ICV0[4],ICV0[3],ICV0[0],ICV0[1],ICV0[2]];
+const BK=['#9b2c2c','#2b5d8a','#b8920a','#1e7a46','#6b3a8a','#b85c1a','#d8cfb0'];
+// ห้อง: sh=ชั้นหนังสือ [tx,ty,w,h,หัวข้อ] tb=โต๊ะ npc=ตัวละคร
+const RM={
+lib:{st:1,wc:['#7b3a24','#5a2a1a'],sh:[[2,2,2,2,0],[5,2,2,2,1],[8,2,2,2,2],[11,2,2,2,3],[14,2,2,2,4],[17,2,1,2,-1]],tb:[[4,7,3,2],[12,7,3,2]],rug:[6,5,8,4],lamps:[[40,56],[232,56],[160,150],[290,150]],npc:[{x:16,y:6,c:['#3a2a70','#7e57c2'],f:'lib'}]},
+mini:{st:0,wc:['#2b2540','#1f1a30'],sh:[[3,3,2,4,-1],[7,3,2,3,-1],[11,3,2,4,-1],[15,3,2,3,-1],[3,8,4,2,-1],[9,8,2,3,-1],[13,7,4,2,-1]],tb:[],lamps:[],npc:[]},
+ex:{st:0,wc:['#34506b','#263b52'],sh:[[1,2,4,2,-1],[6,2,4,2,-1],[11,2,4,2,-1],[16,2,3,2,-1]],tb:[[2,5,2,1],[5,5,2,1],[8,5,2,1],[11,5,2,1],[14,5,2,1]],lamps:[[48,60],[160,60],[272,60]],npc:[{x:5,y:9,c:['#1d5a3a','#2ecc71'],f:'sum'},{x:14,y:9,c:['#7a2a2a','#e74c3c'],f:'warp'}]}};
+const DC={lib:{cr:[[22,152],[298,170],[150,104]],mu:[[40,178],[272,178],[120,152]]},mini:{cr:[[30,112],[112,102],[192,112],[262,100],[60,172],[200,170]],mu:[[250,178]]},ex:{cr:[[22,176],[298,176]],mu:[[60,178],[250,178]]}};
+// ===== 2. STATE =====
+let rk='lib',dlg=0,B=[],U=false,M={g:[0,0,0],cr:15,on:0},D={x:0,y:0,tx:0,ty:0,t:0},last=0,tm=0,fear=0,near=null;
+const P={x:168,y:156,d:'s',w:0,cr:0,mv:0},K={},J={x:0,y:0},LT=['S','O','C'];
+const rm=()=>RM[rk];
+function solid(px,py,gh){const tx=px/16|0,ty=py/16|0;if(px<14||px>=306||py<34||py>=190)return 1;if(gh)return 0;const h=b=>tx>=b[0]&&tx<b[0]+b[2]&&ty>=b[1]&&ty<b[1]+b[3],q=rm();return q.sh.some(h)||q.tb.some(h)||q.npc.some(n=>Math.hypot(n.x*16+8-px,n.y*16+12-py)<7)}
+// ===== 3. DIALOG & QUIZ =====
+function dlgShow(h,btns){dlg=1;$('stage').classList.add('dl');const d=$('dlg');d.style.display='block';d.innerHTML=h+'<div class="opts">'+btns.map((b,i)=>'<button class="opt '+(b[2]||'')+'" onclick="B['+i+']()">'+b[0]+'</button>').join('')+'</div>';B=btns.map(b=>b[1])}
+function dlgClose(){dlg=0;$('stage').classList.remove('dl');$('dlg').style.display='none'}
+const msg=(h,p,f)=>dlgShow('<h3>'+h+'</h3><p>'+p+'</p>',[['ตกลง',f||dlgClose,'go']]);
+function summ(i){dlgShow('<h3><img src="'+ICV[i].toDataURL()+'">'+TP[i].n+'</h3><p>'+TP[i].s+'</p>',[['ปิด',dlgClose,'go']])}
+function quiz(i,from,to,done){let ok=0,k=from;(function nx(){if(k>=to)return done(ok,to-from);const [q,...o]=Q[i][k].split('|'),n0=k;
+ const op=o.map((t,j)=>[t,j]).sort(()=>Math.random()-.5);
+ dlgShow('<h3>'+TP[i].n+' · '+(k<Math.ceil(Q[i].length/2)?'ปกติ':'ยาก')+' ('+(k-from+1)+'/'+(to-from)+')</h3><p>'+q+'</p>',op.map((p,n)=>[(n+1)+'. '+p[0],()=>{if(p[1]==0)ok++;
+  dlgShow('<p>'+(p[1]==0?'✅ ถูกต้อง!':'❌ คำตอบที่ถูกคือ: '+o[0])+'</p>',[['ต่อไป ▶',()=>{k=n0+1;nx()},'go']])}]))})()}
+function libn(){dlgShow('<h3>🧙 บรรณารักษ์</h3><p>ยินดีต้อนรับ! อ่านเนื้อหาได้ที่ชั้นหนังสือ 5 ชั้น ส่วนมินิเกม: ฉันจะพาไปห้องสมุดมืดที่มียมฑูตไล่ล่า มันได้ยินแค่เสียงเท้าเธอ ขณะตอบคำถามเธอและยมฑูตจะหยุดนิ่งกับที่ กด C เพื่อย่อ แล้วยมฑูตจะไม่ตามและไม่เข้าใกล้เธอ แต่ย่อได้รวม 15 วินาที หาสมุด 3 เล่ม ตอบคำถามเพื่อรับอักษรรหัส แล้วไปไขประตูคลังข้อสอบ ถ้าถูกจับ เธอจะกลับมาเริ่มที่นี่ใหม่</p>',[['เริ่มมินิเกม',startMini,'go'],['ไว้ก่อน',dlgClose]])}
+function pick(t,f){dlgShow('<h3>'+t+'</h3>',TP.map((p,i)=>[p.n,()=>f(i)]).concat([['ปิด',dlgClose,'go']]))}
+function term(i){const n=Q[i].length,h=Math.ceil(n/2);dlgShow('<h3><img src="'+ICV[i].toDataURL()+'">ข้อสอบ: '+TP[i].n+'</h3><p>เลือกระดับ</p>',[['ปกติ ('+h+' ข้อ)',()=>ex(i,0,h)],['ยาก ('+(n-h)+' ข้อ)',()=>ex(i,h,n)],['ครบ '+n+' ข้อ',()=>ex(i,0,n),'go'],['ปิด',dlgClose]])}
+const ex=(i,a,b)=>quiz(i,a,b,(o,n)=>msg('📝 ผลสอบ','ได้ '+o+'/'+n+' ข้อ'+(o==n?' เยี่ยมมาก! 🎉':' ลองทบทวนที่ชั้นหนังสืออีกครั้งนะ')));
+// ===== 4. MINIGAME =====
+function go(k,tx,ty){if(k==='ex'&&!U)return msg('🔒 ล็อกอยู่','ต้องไขรหัสจากมินิเกมก่อน คุยกับบรรณารักษ์เพื่อเริ่ม');dlgClose();if(k!=='mini')M.on=0;rk=k;P.x=tx*16+8;P.y=ty*16+12;P.mv=0}
+function toEx(){U?go('ex',10,10):msg('🔒 คลังข้อสอบ','ยังล็อกอยู่ ต้องผ่านมินิเกมห้องสมุดมืดก่อน')}
+function startMini(){M={g:[0,0,0],cr:15,on:1};P.cr=0;tCr(1);go('mini',2,10);M.on=1;D.x=17*16;D.y=9*16;D.tx=D.x;D.ty=D.y;D.t=2;msg('👻 ห้องสมุดมืด','ยมฑูตลอยอยู่ในห้องนี้ ย่อตัว (C) แล้วยมฑูตจะไม่ตามและไม่เข้าใกล้ ระวังเวลาย่อมีแค่ 15 วินาที หาสมุด 3 เล่มที่เรืองแสงสีทอง')}
+function die(){M.on=0;dlgShow('<h3>💀 ถูกจับได้!</h3><p>ยมฑูตได้ยินเสียงเธอ... กลับไปเริ่มที่ห้องสมุดอีกครั้ง</p>',[['กลับห้องสมุด',()=>go('lib',15,7),'go']])}
+function book(i){if(M.g[i])return msg('📖 สมุดเล่มที่ '+(i+1),'เธอได้อักษร <b>'+LT[i]+'</b> แล้ว');
+ quiz(i,0,7,(o,n)=>{if(o==n){M.g[i]=1;msg('📖 สำเร็จ!','ได้อักษรรหัสตัวที่ '+(i+1)+' คือ <b>'+LT[i]+'</b>')}else msg('📖 ยังไม่ผ่าน','ตอบถูกให้ครบทุกข้อเพื่อรับอักษร ลองใหม่ได้ แต่ระวังยมฑูต!')})}
+function door(){dlgShow('<h3>🚪 ประตูคลังข้อสอบ</h3><p>ใส่รหัสอักษร 3 ตัว</p><input id="cd" maxlength="3" autocomplete="off">',[['ปลดล็อก',()=>{if($('cd').value.toUpperCase()==='SOC'){U=true;M.on=0;go('ex',10,10);msg('🗃️ ปลดล็อกแล้ว!','ยินดีต้อนรับสู่คลังข้อสอบ! ใช้เมนูด้านบนวาร์ปกลับมาได้ตลอด')}else msg('❌ รหัสไม่ถูก','ลองหาสมุดให้ครบทั้ง 3 เล่ม',door)},'go'],['ปิด',dlgClose]]);setTimeout(()=>$('cd')&&$('cd').focus(),50)}
+// ===== 5. INTERACTION =====
+function acts(){const r=[],q=rm();
+ if(rk==='lib'){q.sh.forEach(s=>{if(s[4]>=0)r.push([(s[0]+1)*16,(s[1]+2)*16+12,'อ่านเรื่อง '+TP[s[4]].n,()=>summ(s[4])])});r.push([264,108,'คุยกับบรรณารักษ์',libn])}
+ if(rk==='mini'){[[88,92],[152,76],[232,156]].forEach((p,i)=>r.push([p[0],p[1],'หยิบสมุดเล่มที่ '+(i+1),()=>book(i)]));r.push([296,44,'ประตูใส่รหัส',door])}
+ if(rk==='ex'){[2,5,8,11,14].forEach((tx,i)=>r.push([tx*16+16,108,'ทำข้อสอบ '+TP[i].n,()=>term(i)]));r.push([88,156,'NPC สรุปเนื้อหา',()=>pick('เลือกเรื่องที่ต้องการสรุป',summ)]);r.push([232,156,'NPC วาร์ปไปห้องสอบ',()=>pick('วาร์ปไปข้อสอบเรื่อง...',i=>{dlgClose();P.x=(2+3*i)*16+16;P.y=108})])}
+ return r}
+function interact(){if(dlg)return;const a=acts().map(o=>[o,Math.hypot(o[0]-P.x,o[1]-P.y)]).sort((a,b)=>a[1]-b[1])[0];if(a&&a[1]<26)a[0][3]()}
+function tCr(f){if(f===1){P.cr=0}else if(rk==='mini'&&M.cr<1&&!P.cr)return;else P.cr=P.cr?0:1;$('crb').textContent='🧎 ย่อ: '+(P.cr?'เปิด':'ปิด')}
+// ===== 6. DRAWING =====
+function person(x,y,col,dir,walk,cr,bob){const h=cr?9:13,yy=y-h+bob,st=Math.sin(walk*12)>0?1:0;
+ c.fillStyle='#0006';c.fillRect(Math.round(x-5),Math.round(y-2),10,3);
+ Rc(x-3,yy+h-3,3,3,'#2a1c10');Rc(x+1,yy+h-3,3,3,'#2a1c10');if(walk)Rc(x-3+st*4,yy+h-1,3,1,'#000');
+ Rc(x-4,yy+(cr?4:5),8,cr?5:6,col[1]);Rc(x-4,yy+(cr?7:9),8,1,'#0004');Rc(x-5,yy+(cr?5:6),1,4,col[1]);Rc(x+4,yy+(cr?5:6),1,4,col[1]);
+ Rc(x-3,yy,6,5,'#f0c090');Rc(x-4,yy-2,8,3,col[0]);Rc(x-5,yy,10,1,col[0]);
+ if(dir==='s'){Rc(x-2,yy+2,1,1,'#222');Rc(x+1,yy+2,1,1,'#222')}else if(dir==='w')Rc(x-2,yy+2,1,1,'#222');else if(dir==='e')Rc(x+1,yy+2,1,1,'#222');else Rc(x-3,yy+1,6,3,col[0])}
+function glow(x,y,r,a,col){const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(1,'rgba('+col+',0)');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+function shelf(s){const [tx,ty,w,h,tp]=s,x=tx*16,y=ty*16,W=w*16;Rc(x,y,W,h*16,'#5a2418');Rc(x,y,W,2,'#8a3a26');Rc(x+1,y+2,W-2,h*16-3,'#2a100a');
+ for(let r=0;r<h*2;r++){const yy=y+2+r*(h*16-2)/(h*2)|0;Rc(x+1,yy+6,W-2,1,'#7a4a2a');for(let bx=x+2;bx<x+W-3;bx+=3){const bh=4+rnd(bx,r)*3|0;Rc(bx,yy+7-bh,2,bh,BK[(bx*3+r*5)%7|0])}}
+ Rc(x,y+h*16,W,3,'#0005');moss(tx,ty,x,y,W);if(tp>=0){c.drawImage(ICV[tp],x+W/2-4,y-9);Rc(x+W/2-5,y-10,10,1,'#ffc54a')}}
+function desk(t,i){const [tx,ty,w,h]=t,x=tx*16,y=ty*16;Rc(x,y+2,w*16,h*16-2,'#8a5a30');Rc(x,y+2,w*16,2,'#b07a44');Rc(x,y+h*16,w*16,2,'#0005');
+ if(rk==='ex'){const k=TP[[2,5,8,11,14].indexOf(tx)].k;Rc(x+8,y-8,16,11,'#111');Rc(x+9,y-7,14,8,k);Rc(x+9,y-7,14,2,'#fff6');Rc(x+14,y+3,4,2,'#222')}else{Rc(x+6,y+5,8,4,'#c0392b');Rc(x+22,y+6,5,5,'#ecf0f1');Rc(x+24,y+7,2,3,'#6b3a1a')}}
+function flr(x,y,tx,ty,wood){if(wood){Rc(x,y,16,16,ty%2?'#573820':'#4f321c');Rc(x,y+15,16,1,'#2a180e');Rc(x+(ty*7%16),y,1,15,'#2a180e');Rc(x+rnd(tx,ty)*11,y+5,3,1,'#6b4630')}else{Rc(x,y,16,16,(tx+ty)%2?'#3a394a':'#34334a');Rc(x,y,16,1,'#22213a');Rc(x,y,1,16,'#22213a');Rc(x+rnd(tx,ty)*10,y+rnd(ty,tx)*10,2,1,'#4c4b62')}}
+function moss(tx,ty,x,y,W){for(let i=0;i<W;i++){const r=rnd(tx*9+i,ty);if(r>.3)Rf(x+i,y-1.5+r*1.5,1,2,r>.7?'#b6d52a':'#6f9a1a');if(r>.88){const L=4+rnd(i,tx)*9;for(let j=0;j<L;j++)Rf(x+i,y+2+j,1,1,j%3?'#4f7d1a':'#8db624')}}}
+function crys(x,y){c.fillStyle='#0005';c.fillRect(x-6,y-1,12,2);[-1,0,1].forEach(k=>{const hh=10-Math.abs(k)*3.5,cx=x+k*3.5;c.fillStyle='#3d94e0';c.beginPath();c.moveTo(cx-2.5,y);c.lineTo(cx,y-hh);c.lineTo(cx+2.5,y);c.fill();c.fillStyle='#bfeaff';c.beginPath();c.moveTo(cx-2.5,y);c.lineTo(cx,y-hh);c.lineTo(cx-.5,y);c.fill()})}
+function mush(x,y){Rf(x-1,y-3,2,3.5,'#e8dcc0');Rf(x-3,y-6,6,3,'#c0392b');Rf(x-2,y-7,4,1,'#c0392b');Rf(x-2,y-5.5,1,1,'#fff');Rf(x+1,y-6,1,1,'#fff');Rf(x-3,y-3,6,1,'#7a1f18')}
+function deco(){const d=DC[rk];d.cr.forEach(p=>crys(p[0],p[1]));d.mu.forEach(p=>mush(p[0],p[1]))}
+function reaper(x,y,t){const b=Math.sin(t*3)*1.5,yy=y-19+b;c.fillStyle='#0006';c.fillRect(Math.round(x-6),Math.round(y-2),12,3);
+ Rf(x+7,yy-2,1,23,'#5a4632');[[7,-2],[5.5,-3],[4,-3],[2.5,-2.5],[1,-1.5],[0,-.5]].forEach(a=>Rf(x+a[0],yy+a[1],1.5,1,'#cfefff'));
+ Rf(x-5.5,yy+4,11,12,'#12101f');Rf(x-5.5,yy+4,1,12,'#2a2548');for(let i=0;i<5;i++)Rf(x-5.5+i*2.5,yy+16+Math.sin(t*4+i)*1.5,2,3,'#12101f');
+ Rf(x-4.5,yy,9,6,'#1c1830');Rf(x-3,yy-1,6,2,'#1c1830');Rf(x-3,yy+2,6,4,'#050308');Rf(x+5,yy+8.5,2,2,'#e8e0d0');Rf(x-7,yy+8,2,3,'#e8e0d0')}
+function after(t){const d=DC[rk],mn=rk==='mini',F=[0,1,2].map(i=>[160+Math.sin(t*.6+i*2.1)*110,100+Math.cos(t*.9+i*3)*38]);
+ c.globalCompositeOperation='lighter';d.cr.forEach((p,i)=>glow(p[0],p[1]-6,mn?20:26,.35+.1*Math.sin(t*2+i),'90,190,255'));
+ if(!mn){[57,137,217,297].forEach(cx=>{c.fillStyle='rgba(170,200,255,.05)';c.beginPath();c.moveTo(cx-10,17);c.lineTo(cx+10,17);c.lineTo(cx+46,160);c.lineTo(cx+12,160);c.fill()});F.forEach(f=>glow(f[0],f[1],18,.5,'150,230,255'))}
+ else if(M.on)glow(D.x,D.y-15,12,.6,'255,40,70');
+ c.globalCompositeOperation='source-over';
+ if(!mn)F.forEach((f,i)=>{const w=Math.sin(t*25+i)*1.5;Rf(f[0]-1,f[1]-3,2,2,'#f0fdff');Rf(f[0]-1,f[1]-1,2,4,'#a8e0ff');Rf(f[0]-4,f[1]-2+w,3,2,'#d8f4ffcc');Rf(f[0]+1,f[1]-2-w,3,2,'#d8f4ffcc')});
+ else if(M.on){Rf(D.x-2,D.y-15.5,1,1,'#ff6080');Rf(D.x+1,D.y-15.5,1,1,'#ff6080')}}
+function draw(t){const q=rm();c.setTransform(2,0,0,2,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,320,192);
+ for(let y=2;y<12;y++)for(let x=0;x<20;x++)flr(x*16,y*16,x,y,q.st);
+ if(q.rug){const [a,b,w,h]=q.rug;Rc(a*16,b*16,w*16,h*16,'#6e1f2e');Rc(a*16+3,b*16+3,w*16-6,h*16-6,'#8a2c3e');Rc(a*16+6,b*16+6,w*16-12,h*16-12,'#6e1f2e');for(let i=0;i<w*16-14;i+=8)Rc(a*16+8+i,b*16+h*8-1,4,2,'#d9a441')}
+ Rc(0,0,320,32,q.wc[0]);Rc(0,19,320,13,q.wc[1]);Rc(0,17,320,2,'#d08a3c');
+ for(let x=0;x<320;x+=80){Rc(x,0,7,32,'#a8582d');Rc(x+1,0,2,32,'#c97a40')}
+ if(rk!=='mini')[30,110,190,270].forEach(x=>{Rc(x+16,4,22,12,'#d08a3c');Rc(x+17,5,20,10,'#101a44');Rc(x+30,7,3,3,'#fff4c0');Rc(x+26,10,1,1,'#fff');Rc(x+22,8,1,1,'#fff')});
+ if(rk==='mini'){Rc(278,4,26,28,'#3a2a1a');Rc(280,6,22,26,'#1a1008');for(let i=0;i<3;i++)Rc(285+i*6,14,4,5,M.g[i]?'#5be08a':'#c0392b')}
+ q.sh.forEach(shelf);q.tb.forEach(desk);
+ q.lamps.forEach(l=>{Rc(l[0],l[1]-14,1,14,'#222');Rc(l[0]-3,l[1]-18,7,5,'#ffd27a')});
+ deco();const E=q.npc.map(n=>({y:n.y*16+12,f:()=>person(n.x*16+8,n.y*16+12,n.c,'s',0,0,Math.round(Math.sin(t*2+n.x)*.6))}));
+ E.push({y:P.y,f:()=>person(P.x,P.y,['#7a3b1a','#3b7bd5'],P.d,P.mv?P.w:0,P.cr,P.mv?Math.round(-Math.abs(Math.sin(P.w*12))):0)});
+ if(rk==='mini'&&M.on)E.push({y:D.y,f:()=>reaper(D.x,D.y,t)});E.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ if(rk==='mini')[[88,92],[152,76],[232,156]].forEach((p,i)=>{const b=Math.sin(t*3+i)*1.5;Rc(p[0]-4,p[1]-6+b,8,6,M.g[i]?'#1e7a46':'#d9a441');Rc(p[0]-4,p[1]-6+b,8,1,'#fff8')});
+ c.globalCompositeOperation='lighter';
+ if(rk==='mini'){}else{q.lamps.forEach((l,i)=>glow(l[0],l[1]-14,70+Math.sin(t*5+i)*3,.28,'255,170,70'))}
+ if(rk==='ex')q.tb.forEach((b,i)=>glow(b[0]*16+16,b[1]*16-2,30,.18,'120,200,255'));
+ c.globalCompositeOperation='source-over';
+ if(rk==='mini'){const g=c.createRadialGradient(P.x,P.y-6,8,P.x,P.y-6,78);g.addColorStop(0,'rgba(0,0,10,0)');g.addColorStop(1,'rgba(0,0,10,.97)');c.fillStyle=g;c.fillRect(0,0,320,192);
+  [[88,92],[152,76],[232,156]].forEach((p,i)=>{if(!M.g[i]){c.globalCompositeOperation='lighter';glow(p[0],p[1]-3,16,.45+.2*Math.sin(t*4+i),'255,200,60');c.globalCompositeOperation='source-over'}});
+  after(t);if(fear>0){c.fillStyle='rgba(160,0,20,'+(fear*.45)+')';c.fillRect(0,0,320,192)}}
+ else{c.fillStyle='rgba(12,6,32,.4)';c.fillRect(0,0,320,192);c.globalCompositeOperation='lighter';q.lamps.forEach(l=>glow(l[0],l[1]-14,60,.2,'255,150,60'));c.globalCompositeOperation='source-over'}
+ const v=c.createRadialGradient(160,96,80,160,96,230);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(4,0,16,.6)');c.fillStyle=v;c.fillRect(0,0,320,192);
+ if(rk==='lib'){for(let i=0;i<14;i++){const fx=(rnd(i,3)*320+Math.sin(t*.5+i)*10+320)%320,fy=(rnd(4,i)*150+40+t*3*(1+i%3)+192)%160+32;c.globalAlpha=.4;Rc(fx,fy,1,1,'#ffe9a0');c.globalAlpha=1}}}
+// ===== 7. UPDATE & LOOP =====
+function upd(dt){tm+=dt;
+ if(!dlg){let dx=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)+J.x,dy=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0)+J.y;const l=Math.hypot(dx,dy);P.mv=l>.15;
+  if(P.mv){if(l>1){dx/=l;dy/=l}const sp=(P.cr?30:56)*dt;dx*=sp;dy*=sp;const ok=(x,y)=>!solid(x-3,y)&&!solid(x+3,y)&&!solid(x-3,y-3)&&!solid(x+3,y-3);
+   if(ok(P.x+dx,P.y))P.x+=dx;if(ok(P.x,P.y+dy))P.y+=dy;P.d=Math.abs(dx)>Math.abs(dy)?(dx>0?'e':'w'):(dy>0?'s':'n');P.w+=dt}}else P.mv=0;
+ if(rk==='mini'&&M.on){
+  if(P.cr&&P.mv){M.cr-=dt;if(M.cr<=0){M.cr=0;tCr(1)}}else if(M.cr<15)M.cr=Math.min(15,M.cr+dt*.4);
+  const noisy=P.mv&&!P.cr,d0=Math.hypot(D.x-P.x,D.y-P.y);
+  if(noisy){D.tx=P.x;D.ty=P.y;D.t=2.5}else if(P.cr&&d0<75){D.tx=Math.max(24,Math.min(296,D.x+(D.x-P.x)*2));D.ty=Math.max(40,Math.min(180,D.y+(D.y-P.y)*2));D.t=1}
+  D.t-=dt;if(D.t<=0||Math.hypot(D.tx-D.x,D.ty-D.y)<4){for(let n=0;n<8;n++){D.tx=24+Math.random()*270;D.ty=40+Math.random()*140;if(!P.cr||Math.hypot(D.tx-P.x,D.ty-P.y)>90)break}D.t=3}
+  const sp=(noisy?44:28)*dt,a=Math.atan2(D.ty-D.y,D.tx-D.x),nx=D.x+Math.cos(a)*sp,ny=D.y+Math.sin(a)*sp;const nd=Math.hypot(nx-P.x,ny-P.y);if(dlg){}else if(P.cr&&nd<75&&nd<d0)D.t=0;else if(!solid(nx,ny,1)){D.x=nx;D.y=ny}else D.t=0;
+  fear=Math.max(0,1-d0/90);if(d0<9&&!P.cr&&!dlg)die()}else fear=0}
+function hud(){const s=$('stat'),h=$('hint');s.textContent=rk==='mini'?'รหัส: '+M.g.map((g,i)=>g?LT[i]:'_').join(' ')+' · ย่อ: '+M.cr.toFixed(1)+' วิ':(U?'🔓 คลังข้อสอบเปิดแล้ว':'');
+ const a=dlg?null:acts().map(o=>[o,Math.hypot(o[0]-P.x,o[1]-P.y)]).sort((a,b)=>a[1]-b[1])[0];
+ if(a&&a[1]<26){h.style.display='block';h.textContent='E · '+a[0][2]}else h.style.display='none'}
+function gameLoop(t){const dt=Math.min(.05,(t-last)/1000);last=t;upd(dt);draw(t/1000);hud();requestAnimationFrame(gameLoop)}
+// ===== 8. INPUT =====
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(dlg){if(/^[1-4]$/.test(k)&&B[+k-1])B[+k-1]();else if(k==='escape')dlgClose();return}
+ if(k==='e'||k===' ')interact();else if(k==='c'||k==='shift')tCr();K[k]=true});
+addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false});
+let jd=0;const jz=$('joy'),kn=$('knob');
+function jm(e){const r=jz.getBoundingClientRect(),m=r.width/2;let dx=e.clientX-(r.left+m),dy=e.clientY-(r.top+m);const l=Math.hypot(dx,dy)||1,k=Math.min(l,m)/l;dx*=k;dy*=k;J.x=dx/m;J.y=dy/m;kn.style.transform='translate('+dx+'px,'+dy+'px)'}
+jz.addEventListener('pointerdown',e=>{jd=1;jz.setPointerCapture(e.pointerId);jm(e)});
+jz.addEventListener('pointermove',e=>{if(jd)jm(e)});
+['pointerup','pointercancel'].forEach(v=>jz.addEventListener(v,()=>{jd=0;J.x=J.y=0;kn.style.transform=''}));
+$('bE').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+$('bC').addEventListener('pointerdown',e=>{e.preventDefault();tCr()});
+// ===== 9. INIT =====
+function initApp(){try{last=performance.now();requestAnimationFrame(gameLoop)}catch(err){console.error('Initialization error:',err)}}
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',initApp);else initApp();
+</script>
+</body>
+</html>
